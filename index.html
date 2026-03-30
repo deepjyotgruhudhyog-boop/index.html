@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>AI Face Recognition</title>
+
+<script defer src="https://cdn.jsdelivr.net/npm/face-api.js"></script>
+
+<style>
+body{
+background:#111;
+color:white;
+text-align:center;
+font-family:Arial;
+}
+
+video{
+border:3px solid white;
+border-radius:10px;
+margin-top:20px;
+}
+
+canvas{
+position:absolute;
+top:0;
+left:0;
+}
+
+button{
+padding:10px 20px;
+margin:10px;
+font-size:16px;
+}
+</style>
+</head>
+
+<body>
+
+<h2>AI Face Recognition</h2>
+
+<video id="video" width="320" height="240" autoplay muted></video>
+
+<br>
+
+<button onclick="trainFace()">Train Face</button>
+<button onclick="startRecognition()">Start Recognition</button>
+
+<p id="name"></p>
+
+<script>
+
+const video = document.getElementById('video')
+let labeledDescriptors = []
+
+async function startCamera(){
+
+const stream = await navigator.mediaDevices.getUserMedia({video:true})
+video.srcObject = stream
+
+}
+
+startCamera()
+
+async function loadModels(){
+
+await faceapi.nets.tinyFaceDetector.loadFromUri('https://cdn.jsdelivr.net/npm/face-api.js/weights')
+await faceapi.nets.faceLandmark68Net.loadFromUri('https://cdn.jsdelivr.net/npm/face-api.js/weights')
+await faceapi.nets.faceRecognitionNet.loadFromUri('https://cdn.jsdelivr.net/npm/face-api.js/weights')
+
+}
+
+loadModels()
+
+async function trainFace(){
+
+const name = prompt("Enter Name")
+
+const detection = await faceapi.detectSingleFace(video,new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptor()
+
+if(!detection){
+alert("Face not detected")
+return
+}
+
+labeledDescriptors.push({
+label:name,
+descriptor:detection.descriptor
+})
+
+alert("Face Saved")
+
+}
+
+async function startRecognition(){
+
+setInterval(async ()=>{
+
+const detections = await faceapi.detectAllFaces(video,new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptors()
+
+detections.forEach(d=>{
+
+let bestMatch = "Unknown"
+let minDistance = 1
+
+labeledDescriptors.forEach(person=>{
+
+const distance = faceapi.euclideanDistance(person.descriptor,d.descriptor)
+
+if(distance < minDistance){
+minDistance = distance
+bestMatch = person.label
+}
+
+})
+
+document.getElementById("name").innerText = "Detected: "+bestMatch
+
+})
+
+},1000)
+
+}
+
+</script>
+
+</body>
+</html>
